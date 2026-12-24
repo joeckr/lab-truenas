@@ -1,0 +1,159 @@
+# -----------------------------------------------------------------------------
+# System: General Settings, NTP, Core Services, and SSH Hardening
+# -----------------------------------------------------------------------------
+system_general = {
+  timezone         = "America/New_York"
+  ui_httpsredirect = true
+  usage_collection = false
+}
+
+services = {
+  nfs = {
+    enabled = true
+    running = true
+  }
+  cifs = {
+    enabled = true
+    running = true
+  }
+  ssh = {
+    enabled = true
+    running = true
+  }
+}
+
+# ssh_config = {
+#   passwordauth = false
+# }
+
+# -----------------------------------------------------------------------------
+# Optional: IAM (Groups, Users, RBAC Privileges, Scoped API Keys)
+# Provide user passwords via TF_VAR_iam_user_passwords in ~/.mise/.env:
+#   TF_VAR_iam_user_passwords='{"media-user":"<password>"}'
+# -----------------------------------------------------------------------------
+# iam_groups = {
+#   media = {
+#     smb = true
+#   }
+#   csi-automation = {
+#     smb = false
+#   }
+# }
+#
+# iam_users = {
+#   csi = {
+#     full_name         = "Kubernetes CSI Automation"
+#     group_name        = "csi-automation"
+#     password_disabled = true
+#     shell             = "/usr/sbin/nologin"
+#   }
+# }
+#
+# iam_privileges = {
+#   csi-storage = {
+#     roles             = ["DATASET_WRITE", "SHARING_NFS_WRITE", "SNAPSHOT_WRITE"]
+#     local_group_names = ["csi-automation"]
+#   }
+# }
+#
+# iam_api_keys = {
+#   csi = {
+#     name     = "k8s-csi"
+#     username = "csi"
+#   }
+# }
+
+# -----------------------------------------------------------------------------
+# Optional: ZFS Datasets and Zvols (assumes an existing pool such as "tank")
+# -----------------------------------------------------------------------------
+# datasets = {
+#   "tank/proxmox" = {
+#     comments    = "Proxmox VE shared storage root"
+#     compression = "LZ4"
+#     atime       = "OFF"
+#   }
+#   "tank/proxmox/iso" = {
+#     comments    = "Proxmox VE ISOs, LXC templates, and snippets"
+#     compression = "LZ4"
+#     atime       = "OFF"
+#   }
+#   "tank/media" = {
+#     comments    = "Shared media library"
+#     compression = "LZ4"
+#     atime       = "OFF"
+#     share_type  = "SMB"
+#   }
+# }
+
+# -----------------------------------------------------------------------------
+# Optional: NFS Service Config & Exports (pairs with lab-proxmox storage-nfs)
+# -----------------------------------------------------------------------------
+# nfs_config = {
+#   protocols = ["NFSV4"]
+# }
+#
+# nfs_shares = {
+#   proxmox-iso = {
+#     path          = "/mnt/tank/proxmox/iso"
+#     comment       = "Proxmox VE ISOs, LXC templates, and snippets"
+#     networks      = ["192.168.1.0/24"]
+#     maproot_user  = "root"
+#     maproot_group = "wheel"
+#   }
+# }
+
+# -----------------------------------------------------------------------------
+# Optional: SMB Service Config & Shares
+# -----------------------------------------------------------------------------
+# smb_config = {
+#   workgroup       = "WORKGROUP"
+#   aapl_extensions = true
+#   ntlmv1_auth     = false
+# }
+#
+# smb_shares = {
+#   media = {
+#     path      = "/mnt/tank/media"
+#     comment   = "Shared media library"
+#     browsable = true
+#     guestok   = false
+#   }
+# }
+
+# -----------------------------------------------------------------------------
+# Optional: Data Protection (Periodic ZFS Snapshots & Pool Scrubs)
+# -----------------------------------------------------------------------------
+# snapshot_tasks = {
+#   tank-daily = {
+#     dataset        = "tank"
+#     recursive      = true
+#     lifetime_value = 2
+#     lifetime_unit  = "WEEKS"
+#     schedule = {
+#       minute = "0"
+#       hour   = "0"
+#       dom    = "*"
+#       month  = "*"
+#       dow    = "*"
+#     }
+#   }
+# }
+#
+# scrub_tasks = {
+#   tank-monthly = {
+#     pool_name   = "tank"
+#     description = "Monthly pool scrub"
+#     threshold   = 35
+#     schedule = {
+#       minute = "0"
+#       hour   = "3"
+#       dom    = "1"
+#       month  = "*"
+#       dow    = "*"
+#     }
+#   }
+# }
+
+# Optional provider overrides (prefer setting TRUENAS_* in ~/.mise/.env):
+# truenas_endpoint = "wss://192.168.1.20/api/current"
+# truenas_insecure = true

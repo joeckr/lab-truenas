@@ -1,43 +1,25 @@
-# skeleton-lab-service
+# lab-truenas
 
-A starter skeleton repository tailored for rapid experimentation, prototyping, and testing of services in a lab environment across local container runtimes, Kubernetes, and Proxmox VE LXC.
-
-> **Note**: This repository intentionally **does NOT include a Dockerfile**. If a custom image build is required, use an OCI image repository (such as `skeleton-oci`). Lab repositories focus on configuring, deploying, and testing upstream or pre-built services.
+OpenTofu modules and documentation for bootstrapping and managing a TrueNAS SCALE machine from a fresh installation using the official [`truenas/truenas`](https://registry.terraform.io/providers/truenas/truenas/latest/docs) provider.
 
 ---
 
-## Features
+## Getting Started
 
-- **Multi-Target Deployments (`deploy/`)**:
-  - **Helm Chart (`deploy/helm/`)**: Single source of truth for the application workload — deploys directly to Kubernetes with PSS `restricted` defaults (including `readOnlyRootFilesystem: true`), and also renders into a Podman Quadlet `.kube` manifest for LXC/VM hosts.
-  - **OpenTofu (`deploy/tofu/{env}/{target}/`)**: Self-contained, OCI-publishable modules with bundled Ansible rendering `helm_chart_ref` into a Podman Quadlet `.kube` unit:
-    - `deploy/tofu/proxmox/quadlets/` — Unprivileged Proxmox VE LXC (`bpg/proxmox` + `ansible/ansible`).
-    - `deploy/tofu/proxmox/oci/` — Experimental Proxmox VE 9.1+ native OCI-to-LXC (`proxmox_oci_image`, no Ansible/Podman).
-    - *Note: Proxmox LXC and OCI deployments may be untested. LXC renders `deploy/helm/` into Podman Quadlets and may require tweaking if chart changes are not Quadlet-compatible; Proxmox VE 9.1+ native OCI-to-LXC is experimental and not guaranteed to work.*
-- **Local Compose (`compose.yml`)**:
-  - Spin up and test the lab service locally in seconds without requiring a cluster or hypervisor.
-- **Structured Documentation (`docs/`)**:
-  - Dedicated documentation directory for deployment guides, security standards, and testing workflows outside of the root README.
-- **Environment & Tooling (`mise` & `hk`)**:
-  - `mise.toml`: Tool version management (`helm`, `opentofu`, `tflint`, `terraform-docs`, `ansible-lint`, `betterleaks`, `addlicense`, `trivy`, `actionlint`, `shellcheck`, `zizmor`, `hk`, `pkl`, `tombi`, `yamllint`) and task aliases.
-  - `hk.pkl`: Git hooks and checks enforcing Conventional Commits, branch protection, secret scanning (`betterleaks`), Helm linting, OpenTofu formatting/linting/docs (`tofu fmt`, `tflint`, `terraform-docs`), Ansible linting (`ansible-lint`), IaC misconfiguration scanning (`trivy config`), workflow linting (`actionlint`), security audits (`zizmor`), YAML/TOML linting, shell checking (`shellcheck`), and license checks.
-- **GitHub Actions CI (`.github/workflows/`)**:
-  - Reusable workflows powered by [`joeckr/ci-templates`](https://github.com/joeckr/ci-templates) (`v1.26.0`):
-    - `lint.yml`: Lints GitHub Actions workflows (`actionlint`), Ansible playbooks (`ansible-lint`), Conventional Commits (`commitlint`), OpenTofu (`tofu fmt`, `tofu validate`, `tflint`, `terraform-docs`), and shell scripts (`shellcheck`).
-    - `security.yml`: Scans commits and PRs for secret leaks (`betterleaks`), IaC misconfigurations (`trivy-config` across `deploy/`), and workflow security audits (`zizmor`).
-    - `release.yml`: Automated Semantic Versioning, git tagging, release notes, `deploy/helm/Chart.yaml` version syncing, and publishing both the Helm chart and the OpenTofu `proxmox/quadlets` module to GHCR as OCI artifacts.
-    - `test_release.yml`: PR dry-run preview for Semantic Versioning, Helm chart packaging, and OpenTofu OCI module packaging.
+1. Complete the one-time Day-0 setup in the [Prerequisites & Day-0 Setup Guide](docs/prerequisites.md) (install TrueNAS SCALE, create your storage pool(s), and provision an API key).
+2. Configure your TrueNAS variables:
 
----
+   ```bash
+   cp stacks/bootstrap/terraform.tfvars.example stacks/bootstrap/terraform.tfvars
+   ```
 
-## Documentation
+3. Initialize, review, and apply:
 
-Extended guides live under [`docs/`](docs/README.md):
-
-- [Deployment Methods](docs/deployment.md) — Local Compose, Helm on Kubernetes, OpenTofu + Ansible (Helm → Quadlet `.kube`) on Proxmox LXC, and adding new deployment targets.
-- [GitOps (Flux CD & External Secrets)](docs/gitops.md) — Reconciling Helm and Proxmox LXC (`tofu-controller` + Ansible runner) with Flux CD and ESO secret injection.
-- [Security & Hardened Architecture](docs/security.md) — Kubernetes PSS `restricted` compliance matrix, Proxmox LXC defaults, and hardened Podman setup.
-- [Testing & Validation](docs/testing.md) — 3-tier container/Kubernetes validation workflow and OpenTofu validation.
+   ```bash
+   mise run tofu-init
+   mise run tofu-plan
+   mise run tofu-apply
+   ```
 
 ---
 
@@ -45,101 +27,71 @@ Extended guides live under [`docs/`](docs/README.md):
 
 ```text
 .
-├── .github/
-│   ├── dependabot.yml
-│   └── workflows/
-│       ├── dependabot-auto-merge.yml
-│       ├── lint.yml                 # Lints workflows, commits, and shell scripts
-│       ├── security.yml             # Scans for secrets and audits workflow security
-│       ├── release.yml              # Semantic release and Helm chart publishing to GHCR
-│       └── test_release.yml         # PR dry-run test for releases and chart packaging
-├── deploy/
-│   ├── helm/
-│   │   ├── Chart.yaml               # Helm chart definition (single source of truth)
-│   │   ├── values.yaml              # Default configuration values
-│   │   ├── .helmignore              # Ignore rules for chart packaging
-│   │   └── templates/               # Kubernetes manifests (Deployment, Service, Ingress, Secret)
-│   └── tofu/
-│       └── proxmox/
-│           ├── quadlets/                 # Self-contained OCI-publishable Proxmox LXC module + bundled Ansible
-│           │   └── ansible/         # Renders Helm chart to a Podman Quadlet .kube unit
-│           └── oci/                 # Experimental Proxmox VE 9.1+ native OCI-to-LXC module
 ├── docs/
-│   ├── README.md                    # Documentation index
-│   ├── deployment.md                # Multi-target deployment guides
-│   ├── gitops.md                    # Flux CD, tofu-controller, and External Secrets guide
-│   ├── security.md                  # Hardened container, Podman, and LXC security
-│   └── testing.md                   # Validation and testing tiers
-├── scripts/
-│   └── template.sh                  # Helper script placeholder
-├── compose.yml                      # Local lab service definition
-├── hk.pkl                           # hk git hooks and checks configuration
-├── mise.toml                        # Mise tools and tasks
-└── README.md
+│   ├── README.md                  # Documentation index
+│   └── prerequisites.md           # Day-0 TrueNAS SCALE install, pool & API key setup
+├── modules/
+│   ├── data-protection/           # Periodic ZFS snapshot tasks & scheduled pool scrubs
+│   ├── datasets/                  # ZFS datasets and zvols
+│   ├── iam/                       # Local groups, users, RBAC privileges, and API keys
+│   ├── shares-nfs/                # Global NFS config & NFS exports (e.g. for Proxmox/K8s)
+│   ├── shares-smb/                # Global SMB config & SMB shares
+│   └── system/                    # General settings, NTP servers, services, and SSH hardening
+└── stacks/
+    └── bootstrap/                 # Root stack composing bootstrap modules for your TrueNAS host
 ```
 
 ---
 
-## Quick Start & Tasks
+## Documentation
 
-### Setup
+Extended guides live under [`docs/`](docs/README.md):
+
+- [Prerequisites & Day-0 Setup](docs/prerequisites.md) — Installing TrueNAS SCALE, initial network & ZFS pool setup, and creating an OpenTofu API key.
+- [`modules/system`](modules/system/README.md) — General system settings (timezone, HTTPS redirect), NTP servers, service states, and SSH daemon hardening.
+- [`modules/iam`](modules/iam/README.md) — Local groups, users, least-privilege RBAC privileges, and scoped API keys.
+- [`modules/datasets`](modules/datasets/README.md) — ZFS datasets and zvols on existing pools.
+- [`modules/shares-nfs`](modules/shares-nfs/README.md) — Global NFS service configuration and NFS exports.
+- [`modules/shares-smb`](modules/shares-smb/README.md) — Global SMB service configuration and SMB shares.
+- [`modules/data-protection`](modules/data-protection/README.md) — Periodic ZFS snapshot schedules and pool scrub tasks.
+- [`stacks/bootstrap`](stacks/bootstrap/README.md) — Root bootstrap stack usage and variables.
+
+---
+
+## Tooling & Tasks
+
+This repository uses [`mise`](https://mise.jdx.dev/) for tool version management and [`hk`](https://hk.jdx.dev/) for git hooks and linting.
 
 ```bash
 # Install tools and git hooks
 mise run install
 ```
 
-### Available Tasks
-
-Run tasks with `mise run <task>`:
-
 | Task | Description | Command |
 |---|---|---|
-| `install` | Install tools, set up git hooks, and apply GitHub repo settings | `hk install --mise` (depends on `repo-settings`) |
-| `repo-settings` | Enable delete-branch-on-merge, security alerts, and branch ruleset via `gh` | `gh repo edit ...` |
+| `install` | Install tools, set up git hooks, and apply GitHub repo settings | `hk install --mise` |
 | `hk` (or `check`) | Run all linters and hook checks | `hk check --all` |
-| `compose` | Start local container stack with Podman Compose | `podman compose up -d` |
-| `down` | Stop local Podman Compose stack | `podman compose down` |
-| `logs` | View Podman Compose logs | `podman compose logs -f` |
-| `play` | Test Helm chart manifests locally with Podman Play Kube | `podman play kube rendered.yaml --publish-all` |
-| `play-d` | Stop and remove Podman Play Kube pods | `podman play kube rendered.yaml --down` |
-| `helm-d` | Build Helm chart dependencies | `helm dependency build deploy/helm/` |
-| `helm-l` | Lint Helm chart | `helm lint deploy/helm/` |
-| `helm-t` | Render Helm chart templates to `rendered.yaml` | `helm template test deploy/helm/ > rendered.yaml` |
-| `helm-i` | Install Helm chart to current Kubernetes cluster | `helm install test deploy/helm/` |
-| `helm-u` | Uninstall Helm chart release from cluster | `helm uninstall test` |
-| `tofu-init [target]` | Initialize OpenTofu for a target (default: `proxmox/quadlets`) | `tofu -chdir=deploy/tofu/<target> init` |
-| `tofu-fmt` | Format all OpenTofu files under `deploy/tofu/` | `tofu fmt -recursive deploy/tofu` |
-| `tofu-validate [target]` | Validate OpenTofu config (target or all targets) | `tofu -chdir=deploy/tofu/<target> validate` |
-| `tofu-plan [target]` | Plan OpenTofu changes (default: `proxmox/quadlets`) | `tofu -chdir=deploy/tofu/<target> plan` |
-| `tofu-apply [target]` | Apply OpenTofu config (default: `proxmox/quadlets`) | `tofu -chdir=deploy/tofu/<target> apply` |
-| `tofu-destroy [target]` | Destroy OpenTofu resources (default: `proxmox/quadlets`) | `tofu -chdir=deploy/tofu/<target> destroy` |
-| `tofu-test [target]` | One-command test deploy using `terraform.tfvars` & `~/.ssh/proxmox_lab` | `tofu init && tofu apply` (default: `proxmox/quadlets`) |
-| `tofu-test-d [target]` | Destroy test deployment for a target | `tofu destroy` (default: `proxmox/quadlets`) |
-| `tofu-docs [target]` | Regenerate OpenTofu README docs (target or all targets) | `terraform-docs markdown table ...` |
-| `ansible-check [target]` | Dry-run bundled Ansible playbook (default: `proxmox/quadlets`) | `ansible-playbook --check --diff ...` |
-| `ansible-deploy [target]` | Deploy Quadlet units with bundled Ansible (default: `proxmox/quadlets`) | `ansible-playbook ...` |
-| `trivy-config` | Scan `deploy/` for IaC misconfigurations | `trivy config --severity CRITICAL,HIGH --exit-code 1 deploy` |
+| `tofu-init [dir]` | Initialize OpenTofu (default: `stacks/bootstrap`) | `tofu -chdir=<dir> init` |
+| `tofu-fmt` | Format all OpenTofu files in the repository | `tofu fmt -recursive .` |
+| `tofu-validate [dir]` | Validate OpenTofu config (target or all modules/stacks) | `tofu -chdir=<dir> validate` |
+| `tofu-plan [dir]` | Plan OpenTofu changes (default: `stacks/bootstrap`) | `tofu -chdir=<dir> plan` |
+| `tofu-apply [dir]` | Apply OpenTofu config (default: `stacks/bootstrap`) | `tofu -chdir=<dir> apply` |
+| `tofu-destroy [dir]` | Destroy OpenTofu resources (default: `stacks/bootstrap`) | `tofu -chdir=<dir> destroy` |
+| `tofu-docs [dir]` | Regenerate OpenTofu README docs (target or all modules/stacks) | `terraform-docs markdown table ...` |
+| `trivy-config` | Scan repository for IaC misconfigurations | `trivy config --severity CRITICAL,HIGH --exit-code 1 .` |
 | `trivy-fs` | Scan repository filesystem for security vulnerabilities | `trivy fs .` |
 
 ---
 
 ## Conventional Commits & Releases
 
-Commits must follow the [Conventional Commits](https://www.conventionalcommits.org/) specification:
-- `feat: add new feature` -> Triggers a **minor** release (e.g., `v0.1.0` -> `v0.2.0`).
-- `fix: resolve issue` -> Triggers a **patch** release (e.g., `v0.1.0` -> `v0.1.1`).
-- `feat!: breaking change` -> Triggers a **major** release.
-- `chore:`, `docs:`, `ci:`, `test:`, `refactor:` -> Maintenance changes (no release bump).
+Commits follow the [Conventional Commits](https://www.conventionalcommits.org/) specification:
 
-Upon merging to `main`, the `release.yml` workflow automatically computes the next version, updates `version` and `appVersion` in `deploy/helm/Chart.yaml`, creates a Git tag, publishes a GitHub Release, and packages and pushes the Helm chart to GHCR.
-
-## Support
-
-If you find this project useful, consider supporting my work on [Ko-fi](https://ko-fi.com/joeckr):
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/joeckr)
+- `feat:` — Triggers a **minor** release.
+- `fix:` — Triggers a **patch** release.
+- `feat!:` — Triggers a **major** release.
+- `chore:`, `docs:`, `ci:`, `test:`, `refactor:` — Maintenance changes (no release bump).
 
 ## License
 
-Please refer to the `LICENSE` file for details.
+Please refer to the [`LICENSE`](LICENSE) file for details.
